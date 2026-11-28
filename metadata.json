@@ -1,0 +1,6 @@
+{
+  "name": "Housekeeping Points",
+  "description": "Personal hotel housekeeping work tracker, earnings calculator, monthly payslip verifier, shift reminder scheduler, and AI worksheet reader.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

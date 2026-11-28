@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="HK Monogram">
+  <defs>
+    <linearGradient id="hk-hex-stroke" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#8CE06C"/>
+      <stop offset="100%" stop-color="#417E38"/>
+    </linearGradient>
+    <linearGradient id="hk-hex-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#172233"/>
+      <stop offset="100%" stop-color="#0B1018"/>
+    </linearGradient>
+  </defs>
+  <polygon points="32,3 57,17.5 57,46.5 32,61 7,46.5 7,17.5" fill="url(#hk-hex-bg)" stroke="url(#hk-hex-stroke)" stroke-width="3" stroke-linejoin="round"/>
+  <polygon points="32,8.5 52,20 52,44 32,55.5 12,44 12,20" fill="none" stroke="#8CE06C" stroke-opacity="0.22" stroke-width="1"/>
+  <path d="M18.5 21.5v21M18.5 32h10.5M29 21.5v21" stroke="#F0F6FC" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <path d="M36 21.5v21M47.5 21.5L37.5 32M38.5 31L48 42.5" stroke="#8CE06C" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</svg>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Housekeeping Points</string>
+    <string name="shift_channel_name">Shift Reminders</string>
+    <string name="shift_channel_description">Daily shift reminders in Japan Standard Time</string>
+</resources>

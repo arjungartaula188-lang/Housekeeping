@@ -1,0 +1,904 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Housekeeping Points</title>
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#0B1018" />
+    <meta name="description" content="Personal hotel housekeeping work tracker, earnings calculator, monthly payslip verifier, shift reminder scheduler, and AI worksheet reader." />
+    <meta property="og:title" content="Housekeeping Points" />
+    <meta property="og:description" content="Personal hotel housekeeping work tracker, earnings calculator, monthly payslip verifier, shift reminder scheduler, and AI worksheet reader." />
+    <meta property="og:type" content="website" />
+    <link rel="icon" type="image/svg+xml" href="./assets/icon.svg" />
+    <link rel="stylesheet" href="./css/styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <div class="ambient-backdrop" aria-hidden="true"></div>
+      <header class="app-header">
+        <div class="header-inner">
+          <div class="header-left">
+            <a href="#daily" class="brand-lockup" data-nav-tab="daily">
+              <img src="./assets/icon.svg" alt="HK" class="brand-monogram" width="32" height="32" />
+              <span class="brand-title">Housekeeping Points</span>
+            </a>
+
+            <div class="env-switcher env-switcher-desktop" role="group" aria-label="Payment system environment">
+              <button type="button" class="env-switch-btn is-active" data-payment-env="point" aria-pressed="true">Point System</button>
+              <button type="button" class="env-switch-btn" data-payment-env="hourly" aria-pressed="false">Hourly System</button>
+            </div>
+          </div>
+
+          <nav class="desktop-nav" aria-label="Primary navigation">
+            <button type="button" class="desktop-nav-btn is-active" data-tab="daily">Room Register</button>
+            <button type="button" class="desktop-nav-btn" data-tab="history">Work History</button>
+            <button type="button" class="desktop-nav-btn" data-tab="monthly">Monthly Payslip</button>
+            <button type="button" class="desktop-nav-btn" data-tab="settings">Settings</button>
+          </nav>
+
+          <div class="header-right">
+            <button type="button" id="header-account-btn" class="header-account-btn" title="Google Account &amp; Cloud Backup">
+              <span class="header-account-dot" aria-hidden="true"></span>
+              <span id="header-account-label">Google Sign-In</span>
+            </button>
+            <div class="header-context" id="header-jst-clock">Asia/Tokyo</div>
+          </div>
+        </div>
+      </header>
+
+      <div class="mobile-env-bar" role="group" aria-label="Payment system environment">
+        <button type="button" class="env-switch-btn is-active" data-payment-env="point" aria-pressed="true">Point System</button>
+        <button type="button" class="env-switch-btn" data-payment-env="hourly" aria-pressed="false">Hourly System</button>
+      </div>
+
+      <main class="main-content">
+        <div id="feedback-banner" class="feedback-banner" role="status" aria-live="polite" hidden>
+          <span id="feedback-message"></span>
+          <button type="button" id="feedback-close" class="feedback-close" aria-label="Dismiss message">×</button>
+        </div>
+
+        <div id="storage-fatal-banner" class="fatal-banner" role="alert" hidden>
+          <h2>Storage Error</h2>
+          <p id="storage-fatal-text"></p>
+        </div>
+
+        <!-- SCREEN 1: ROOM REGISTER (DAILY ENTRY) -->
+        <section id="screen-daily" class="screen is-active" aria-labelledby="daily-heading">
+          <div class="screen-head">
+            <div>
+              <h1 id="daily-heading" class="screen-title">Room Register</h1>
+              <p class="screen-subtitle" id="daily-status-line">Today in Japan · Loading...</p>
+            </div>
+            <div class="date-controls">
+              <button type="button" id="prev-day-btn" class="btn btn-icon" aria-label="Previous day">‹</button>
+              <input type="date" id="entry-date-input" class="input date-input" aria-label="Entry date" />
+              <button type="button" id="next-day-btn" class="btn btn-icon" aria-label="Next day">›</button>
+              <button type="button" id="today-btn" class="btn btn-secondary btn-compact">Today</button>
+            </div>
+          </div>
+
+          <div class="daily-layout">
+            <div class="daily-primary-col">
+              <!-- Worksheet Photo Attachment Control -->
+              <section class="panel photo-panel" aria-labelledby="photo-heading">
+                <div class="photo-panel-head">
+                  <div>
+                    <h2 id="photo-heading" class="panel-title">Worksheet Photo</h2>
+                    <p class="panel-hint" id="photo-fix-hint">Attach a photo of your worksheet to read room counts for FIX No. 76.</p>
+                  </div>
+                  <div class="photo-actions">
+                    <button type="button" id="attach-photo-btn" class="btn btn-secondary">Attach Photo</button>
+                    <input type="file" id="worksheet-file-input" accept="image/*" hidden />
+                  </div>
+                </div>
+
+                <div id="photo-workspace" class="photo-workspace" hidden>
+                  <div class="photo-preview-row">
+                    <img id="photo-preview-img" class="photo-preview-img" alt="Selected housekeeping worksheet preview" />
+                    <div class="photo-preview-controls">
+                      <p id="photo-status-text" class="photo-status-text">Photo ready for analysis.</p>
+                      <div class="photo-btn-group">
+                        <button type="button" id="analyze-photo-btn" class="btn btn-primary">Read Worksheet</button>
+                        <button type="button" id="clear-photo-btn" class="btn btn-ghost">Remove</button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div id="photo-result-box" class="photo-result-box" hidden>
+                    <div class="photo-result-head">
+                      <strong id="photo-result-title">Detected Room Counts</strong>
+                      <span id="photo-result-meta" class="muted-meta"></span>
+                    </div>
+                    <p id="photo-result-notes" class="photo-result-notes"></p>
+                    <div id="photo-result-list" class="photo-result-grid"></div>
+                    <div class="photo-result-actions">
+                      <button type="button" id="apply-photo-btn" class="btn btn-primary">Apply to Form</button>
+                      <button type="button" id="dismiss-photo-result-btn" class="btn btn-ghost">Dismiss</button>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              <!-- Nine Room-Type Rows Categorized -->
+              <section class="panel ledger-panel" aria-label="Room Register">
+                <div id="room-category-filter" class="category-bar ledger-category-bar" role="group" aria-label="Room categories">
+                  <button type="button" class="category-tab-btn is-active" data-room-category="all" aria-pressed="true">All Rooms</button>
+                  <button type="button" class="category-tab-btn" data-room-category="king" aria-pressed="false">King</button>
+                  <button type="button" class="category-tab-btn" data-room-category="twin" aria-pressed="false">Twin</button>
+                  <button type="button" class="category-tab-btn" data-room-category="suite" aria-pressed="false">Suite (ST)</button>
+                  <button type="button" class="category-tab-btn" data-room-category="eco_extra" aria-pressed="false">Eco &amp; Extra</button>
+                </div>
+                <div class="ledger-header">
+                  <span>Room Type</span>
+                  <span>Count</span>
+                </div>
+                <div id="room-rows-container" class="room-rows"></div>
+              </section>
+            </div>
+
+            <aside class="daily-summary-col" aria-label="Daily totals">
+              <div class="panel summary-card">
+                <h2 class="panel-title">Daily Totals</h2>
+                <dl class="summary-metrics">
+                  <div class="summary-metric-row">
+                    <dt>Total rooms</dt>
+                    <dd id="daily-total-rooms" class="tabular-num">0</dd>
+                  </div>
+                  <div class="summary-metric-row summary-metric-emphasis">
+                    <dt>Total earnings</dt>
+                    <dd id="daily-total-earnings" class="tabular-num">¥0</dd>
+                  </div>
+                </dl>
+                <p id="daily-validation-summary" class="inline-error" hidden></p>
+                <button type="button" id="save-entry-btn" class="btn btn-primary btn-full">Save Entry</button>
+                <p class="summary-note">Plus increments by +1 room. Minus decrements by −0.5 for shared rooms.</p>
+              </div>
+            </aside>
+          </div>
+        </section>
+
+        <!-- SCREEN 2: WORK HISTORY -->
+        <section id="screen-history" class="screen" aria-labelledby="history-heading" hidden>
+          <div class="screen-head">
+            <div>
+              <h1 id="history-heading" class="screen-title">Work History</h1>
+              <p class="screen-subtitle" id="history-summary-line">All saved daily entries in descending order.</p>
+            </div>
+            <div class="history-head-actions">
+              <div class="history-action-group">
+                <span class="action-group-label">Template &amp; Import</span>
+                <div class="action-group-buttons">
+                  <button type="button" id="export-sample-xlsx-btn" class="btn btn-secondary">Export Sample Excel</button>
+                  <button type="button" id="import-data-btn" class="btn btn-primary">Import Excel / CSV</button>
+                  <input type="file" id="import-file-input" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" hidden />
+                </div>
+              </div>
+              <div class="history-action-group">
+                <span class="action-group-label">Export</span>
+                <div class="action-group-buttons">
+                  <button type="button" id="export-csv-btn" class="btn btn-secondary" disabled>Export Data to CSV</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <section id="history-import-panel" class="panel import-panel" aria-labelledby="import-file-title" hidden>
+            <div class="import-panel-head">
+              <div>
+                <h2 id="import-file-title" class="panel-title">Import Preview</h2>
+                <p id="import-summary-text" class="panel-hint"></p>
+              </div>
+              <button type="button" id="cancel-import-btn" class="btn btn-ghost btn-compact">Cancel</button>
+            </div>
+
+            <div id="import-mode-row" class="import-mode-row" role="group" aria-label="Duplicate date handling">
+              <span class="field-label">If a date already exists:</span>
+              <div class="import-mode-buttons">
+                <button type="button" id="import-mode-overwrite" class="btn btn-secondary btn-compact is-selected" aria-pressed="true">Overwrite existing</button>
+                <button type="button" id="import-mode-skip" class="btn btn-secondary btn-compact" aria-pressed="false">Skip existing</button>
+              </div>
+            </div>
+
+            <ul id="import-errors-list" class="import-errors-list" hidden></ul>
+
+            <div id="import-preview-wrap" class="table-scroll import-preview-wrap" hidden>
+              <table class="breakdown-table import-preview-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Date</th>
+                    <th scope="col" class="num-col">Rooms</th>
+                    <th scope="col" class="num-col">Estimated Earnings</th>
+                    <th scope="col">Status</th>
+                  </tr>
+                </thead>
+                <tbody id="import-preview-body"></tbody>
+              </table>
+            </div>
+
+            <div class="import-panel-actions">
+              <button type="button" id="confirm-import-btn" class="btn btn-primary" disabled>Import Entries</button>
+            </div>
+          </section>
+
+          <div id="history-empty" class="panel empty-state" hidden>
+            <p class="empty-title">No housekeeping entries yet.</p>
+            <p class="empty-desc">Save your first daily entry, or download the sample Excel template above to fill and import your history.</p>
+            <button type="button" id="history-go-daily-btn" class="btn btn-primary">Go to Room Register</button>
+          </div>
+
+          <div id="history-list" class="panel history-list" hidden></div>
+        </section>
+
+        <!-- SCREEN 3: MONTHLY PAYSLIP -->
+        <section id="screen-monthly" class="screen" aria-labelledby="monthly-heading" hidden>
+          <div class="screen-head">
+            <div>
+              <h1 id="monthly-heading" class="screen-title">Monthly Payslip</h1>
+              <p class="screen-subtitle" id="monthly-subtitle">Payslip verification calculated from saved counts and current rates.</p>
+            </div>
+            <div class="month-controls">
+              <button type="button" id="prev-month-btn" class="btn btn-icon" aria-label="Previous month">‹</button>
+              <input type="month" id="monthly-picker" class="input month-input" aria-label="Select month" />
+              <div class="month-fallback-selects" aria-label="Month and year selectors">
+                <select id="monthly-year-select" class="input select-compact" aria-label="Year"></select>
+                <select id="monthly-month-select" class="input select-compact" aria-label="Month"></select>
+              </div>
+              <button type="button" id="next-month-btn" class="btn btn-icon" aria-label="Next month">›</button>
+              <button type="button" id="current-month-btn" class="btn btn-secondary btn-compact">This Month</button>
+            </div>
+          </div>
+
+          <div class="monthly-kpi-strip">
+            <div class="panel kpi-box">
+              <span class="kpi-label">Selected Month</span>
+              <strong id="monthly-display-label" class="kpi-value">November 2026</strong>
+            </div>
+            <div class="panel kpi-box">
+              <span class="kpi-label">Days Worked</span>
+              <strong id="monthly-days-worked" class="kpi-value tabular-num">0</strong>
+            </div>
+            <div class="panel kpi-box">
+              <span class="kpi-label">Total Rooms Cleaned</span>
+              <strong id="monthly-total-rooms" class="kpi-value tabular-num">0</strong>
+            </div>
+            <div class="panel kpi-box kpi-highlight">
+              <span class="kpi-label">Total Earnings</span>
+              <strong id="monthly-total-earnings" class="kpi-value tabular-num">¥0</strong>
+            </div>
+          </div>
+
+          <section class="panel chart-panel" aria-labelledby="monthly-chart-heading">
+            <div class="chart-panel-head">
+              <div>
+                <h2 id="monthly-chart-heading" class="panel-title">Rooms Cleaned by Date</h2>
+                <p id="monthly-chart-subtitle" class="panel-hint">Daily room volume across the selected month.</p>
+              </div>
+              <div id="monthly-chart-readout" class="chart-readout tabular-num">Tap or hover a bar for daily details</div>
+            </div>
+            <div id="monthly-chart-container" class="chart-container"></div>
+          </section>
+
+          <section class="panel table-panel" aria-label="Room type monthly breakdown">
+            <div class="table-scroll">
+              <table class="breakdown-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Room Type</th>
+                    <th scope="col" class="num-col">Count</th>
+                    <th scope="col" class="num-col">Rate</th>
+                    <th scope="col" class="num-col">Earnings</th>
+                  </tr>
+                </thead>
+                <tbody id="monthly-breakdown-body"></tbody>
+                <tfoot>
+                  <tr>
+                    <th scope="row">Total</th>
+                    <td id="monthly-foot-rooms" class="num-col tabular-num">0</td>
+                    <td class="num-col muted-meta">—</td>
+                    <td id="monthly-foot-earnings" class="num-col tabular-num">¥0</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          </section>
+        </section>
+
+        <!-- SCREEN 4: SETTINGS -->
+        <section id="screen-settings" class="screen" aria-labelledby="settings-heading" hidden>
+          <div class="screen-head">
+            <div>
+              <h1 id="settings-heading" class="screen-title">Settings</h1>
+              <p class="screen-subtitle">Organized into rates &amp; staff, shift schedule, AI scanner, and Google Drive backup.</p>
+            </div>
+          </div>
+
+          <div id="settings-category-nav" class="category-bar settings-category-bar" role="group" aria-label="Settings categories">
+            <button type="button" class="category-tab-btn is-active" data-settings-category="all" aria-pressed="true">All Settings</button>
+            <button type="button" class="category-tab-btn" data-settings-category="rates" data-env-scope="point" aria-pressed="false">Rates &amp; Staff</button>
+            <button type="button" class="category-tab-btn" data-settings-category="hourly_wage" data-env-scope="hourly" aria-pressed="false" hidden>Wage &amp; Overtime</button>
+            <button type="button" class="category-tab-btn" data-settings-category="shifts" aria-pressed="false">Shift Schedule</button>
+            <button type="button" class="category-tab-btn" data-settings-category="ai" data-env-scope="point" aria-pressed="false">AI Scanner</button>
+            <button type="button" class="category-tab-btn" data-settings-category="backup" aria-pressed="false">Account &amp; Backup</button>
+          </div>
+
+          <div class="settings-grid">
+            <!-- Section Hourly: Hourly Wage & Overtime Settings -->
+            <section class="panel settings-section settings-section-wide" data-settings-cat="hourly_wage" data-env-scope="hourly" aria-labelledby="hourly-settings-heading" hidden>
+              <div class="settings-section-head">
+                <span class="settings-cat-tag">Wage &amp; Overtime</span>
+                <h2 id="hourly-settings-heading" class="panel-title">Hourly Wage &amp; Overtime Rules</h2>
+                <p class="panel-hint">
+                  Wage and overtime changes are retroactive. Saving immediately recalculates all saved hourly shifts and monthly payslips.
+                </p>
+              </div>
+              <form id="hourly-settings-form" novalidate>
+                <div class="hourly-settings-grid">
+                  <div class="field-row">
+                    <label for="hourly-rate-input" class="field-label">Hourly Wage Rate (JPY / hour)</label>
+                    <div class="rate-input-wrap hourly-rate-wrap">
+                      <span class="rate-prefix">¥</span>
+                      <input type="text" id="hourly-rate-input" class="input tabular-num" inputmode="numeric" autocomplete="off" placeholder="1200" />
+                    </div>
+                  </div>
+                  <div class="field-row">
+                    <label for="hourly-default-break-input" class="field-label">Default Break (minutes)</label>
+                    <input type="text" id="hourly-default-break-input" class="input tabular-num" inputmode="numeric" autocomplete="off" placeholder="0" />
+                  </div>
+                  <div class="field-row">
+                    <label class="checkbox-field" for="hourly-overtime-enabled-input">
+                      <input type="checkbox" id="hourly-overtime-enabled-input" />
+                      <span>Enable daily overtime pay after 8 hours</span>
+                    </label>
+                  </div>
+                  <div class="field-row">
+                    <label for="hourly-overtime-percent-input" class="field-label">Overtime Rate (% of base wage, e.g., 125 = 1.25×)</label>
+                    <input type="text" id="hourly-overtime-percent-input" class="input tabular-num" inputmode="numeric" autocomplete="off" placeholder="125" />
+                  </div>
+                </div>
+                <p id="hourly-settings-error" class="inline-error" hidden></p>
+                <div class="section-actions">
+                  <button type="submit" id="save-hourly-settings-btn" class="btn btn-primary">Save Hourly Settings</button>
+                </div>
+              </form>
+            </section>
+
+            <!-- Section 0: Google Account & Cloud Backup -->
+            <section id="cloud-backup-section" class="panel settings-section settings-section-wide cloud-backup-section" data-settings-cat="backup" data-env-scope="shared" aria-labelledby="cloud-backup-heading">
+              <div class="settings-section-head">
+                <span class="settings-cat-tag">Account &amp; Backup</span>
+                <h2 id="cloud-backup-heading" class="panel-title">Google Account &amp; Cloud Backup</h2>
+                <p class="panel-hint">
+                  Sign in with Google to back up your daily entries, rates, FIX No., and shift schedule to your Google Drive, or restore them on another device.
+                </p>
+              </div>
+
+              <div id="google-unavailable-note" class="panel-hint" hidden>
+                Google Sign-In is unavailable right now. Local storage remains active.
+              </div>
+
+              <div id="google-signed-out-box" class="google-auth-box">
+                <button type="button" id="google-signin-btn" class="gsi-material-button">
+                  <div class="gsi-material-button-state"></div>
+                  <div class="gsi-material-button-content-wrapper">
+                    <div class="gsi-material-button-icon">
+                      <svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" style="display: block;">
+                        <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"></path>
+                        <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"></path>
+                        <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"></path>
+                        <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"></path>
+                        <path fill="none" d="M0 0h48v48H0z"></path>
+                      </svg>
+                    </div>
+                    <span class="gsi-material-button-contents">Sign in with Google</span>
+                    <span style="display: none;">Sign in with Google</span>
+                  </div>
+                </button>
+              </div>
+
+              <div id="google-signed-in-box" class="google-signed-in-box" hidden>
+                <div class="google-user-bar">
+                  <div class="google-user-identity">
+                    <div id="google-user-avatar" class="google-user-avatar" aria-hidden="true">G</div>
+                    <div class="google-user-text">
+                      <strong id="google-user-name" class="google-user-name">Google User</strong>
+                      <span id="google-user-email" class="google-user-email"></span>
+                    </div>
+                  </div>
+                  <div class="google-user-actions">
+                    <span id="google-drive-badge" class="drive-status-badge">Connected</span>
+                    <button type="button" id="google-signout-btn" class="btn btn-ghost btn-compact">Sign Out</button>
+                  </div>
+                </div>
+
+                <div id="google-reconnect-row" class="status-box" hidden>
+                  <p class="status-box-text">Your Google session is active, but Drive access needs to be reconnected in this tab before backing up or restoring.</p>
+                  <div class="section-actions">
+                    <button type="button" id="google-reconnect-btn" class="btn btn-primary btn-compact">Reconnect Google Drive</button>
+                  </div>
+                </div>
+
+                <div id="google-drive-controls" class="section-actions" hidden>
+                  <button type="button" id="drive-backup-btn" class="btn btn-primary">Back Up to Google Drive</button>
+                  <button type="button" id="drive-check-btn" class="btn btn-secondary">Check / Restore Backup</button>
+                </div>
+
+                <div id="drive-backup-meta" class="status-box backup-meta-box" hidden>
+                  <div class="status-box-title" id="drive-backup-title">Google Drive Backup</div>
+                  <p id="drive-backup-details" class="status-box-text"></p>
+                  <div id="drive-restore-actions" class="status-box-actions" hidden>
+                    <button type="button" id="drive-restore-merge-btn" class="btn btn-secondary btn-compact">Merge Entries from Backup</button>
+                    <button type="button" id="drive-restore-replace-btn" class="btn btn-danger btn-compact">Replace All Local Data</button>
+                  </div>
+                </div>
+              </div>
+
+              <p id="cloud-backup-error" class="inline-error" hidden></p>
+            </section>
+
+            <!-- Section A: Room Payment Rates -->
+            <section class="panel settings-section" data-settings-cat="rates" data-env-scope="point" aria-labelledby="rates-heading">
+              <div class="settings-section-head">
+                <span class="settings-cat-tag">Rates &amp; Staff</span>
+                <h2 id="rates-heading" class="panel-title">Room Payment Rates</h2>
+                <p class="panel-hint">
+                  Rate changes are retroactive. Saving updated rates immediately recalculates all saved daily, historical, and monthly earnings regardless of original entry date.
+                </p>
+              </div>
+              <form id="rates-form" novalidate>
+                <div id="rates-fields" class="rates-fields"></div>
+                <p id="rates-error" class="inline-error" hidden></p>
+                <div class="section-actions">
+                  <button type="submit" id="save-rates-btn" class="btn btn-primary">Save Rates</button>
+                </div>
+              </form>
+            </section>
+
+            <!-- Section B: My FIX No. -->
+            <section class="panel settings-section" data-settings-cat="rates" data-env-scope="point" aria-labelledby="fixno-heading">
+              <div class="settings-section-head">
+                <span class="settings-cat-tag">Rates &amp; Staff</span>
+                <h2 id="fixno-heading" class="panel-title">My FIX No.</h2>
+                <p class="panel-hint">
+                  Your numeric staff identifier used when reading workplace worksheets. Leading zeros are preserved.
+                </p>
+              </div>
+              <form id="fixno-form" novalidate>
+                <div class="field-row">
+                  <label for="fixno-input" class="field-label">My FIX No.</label>
+                  <input type="text" id="fixno-input" class="input" inputmode="numeric" autocomplete="off" placeholder="76" />
+                </div>
+                <p id="fixno-error" class="inline-error" hidden></p>
+                <div class="section-actions">
+                  <button type="submit" id="save-fixno-btn" class="btn btn-primary">Save FIX No.</button>
+                </div>
+              </form>
+            </section>
+
+            <!-- Section C: My Shifts -->
+            <section class="panel settings-section settings-section-wide" data-settings-cat="shifts" data-env-scope="shared" aria-labelledby="shifts-heading">
+              <div class="settings-section-head">
+                <span class="settings-cat-tag">Shift Schedule</span>
+                <h2 id="shifts-heading" class="panel-title">My Shifts</h2>
+                <p class="panel-hint">
+                  Configure your weekly shift days, extra one-off shift dates, and Japan Standard Time reminder time.
+                </p>
+              </div>
+
+              <div class="shifts-layout">
+                <div class="shifts-config-col">
+                  <div class="field-block">
+                    <span class="field-label">Weekly Shift Pattern</span>
+                    <div id="weekday-toggles" class="weekday-toggles" role="group" aria-label="Weekly shift days"></div>
+                  </div>
+
+                  <div class="field-block">
+                    <label for="shift-time-input" class="field-label">Notification Time (Asia/Tokyo)</label>
+                    <input type="time" id="shift-time-input" class="input time-input" value="18:00" />
+                  </div>
+
+                  <div class="field-block">
+                    <span class="field-label">Selected Extra Shift Dates</span>
+                    <div id="extra-dates-list" class="extra-dates-list"></div>
+                  </div>
+
+                  <div class="field-block status-box" id="notification-status-box">
+                    <div class="status-box-title">Notification & Scheduling Status</div>
+                    <p id="notification-status-text" class="status-box-text">Checking status...</p>
+                    <div id="notification-permission-actions" class="status-box-actions" hidden>
+                      <button type="button" id="req-notif-perm-btn" class="btn btn-secondary btn-compact">Allow Notifications</button>
+                      <button type="button" id="open-alarm-settings-btn" class="btn btn-secondary btn-compact">Exact Alarm Settings</button>
+                    </div>
+                  </div>
+
+                  <p id="shifts-error" class="inline-error" hidden></p>
+                  <div class="section-actions">
+                    <button type="button" id="save-shifts-btn" class="btn btn-primary">Save Shift Settings</button>
+                  </div>
+                </div>
+
+                <div class="shifts-calendar-col">
+                  <div class="calendar-header">
+                    <button type="button" id="cal-prev-btn" class="btn btn-icon" aria-label="Previous calendar month">‹</button>
+                    <strong id="cal-month-label" class="calendar-month-label">November 2026</strong>
+                    <button type="button" id="cal-next-btn" class="btn btn-icon" aria-label="Next calendar month">›</button>
+                  </div>
+                  <div class="calendar-weekdays" aria-hidden="true">
+                    <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+                  </div>
+                  <div id="shift-calendar-grid" class="calendar-grid" role="grid" aria-label="Extra shift date calendar"></div>
+                  <div class="calendar-legend">
+                    <span><i class="legend-swatch swatch-regular"></i> Weekly shift</span>
+                    <span><i class="legend-swatch swatch-extra"></i> Extra shift date</span>
+                    <span><i class="legend-swatch swatch-both"></i> Both</span>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- Section D: AI Photo Reading -->
+            <section class="panel settings-section settings-section-wide" data-settings-cat="ai" data-env-scope="point" aria-labelledby="ai-heading">
+              <div class="settings-section-head">
+                <span class="settings-cat-tag">AI Scanner</span>
+                <h2 id="ai-heading" class="panel-title">AI Photo Reading</h2>
+                <p class="panel-hint">
+                  AI worksheet photo reading uses OpenRouter and requires an active internet connection. All other features work offline in the Android app.
+                </p>
+              </div>
+
+              <div class="ai-settings-grid">
+                <form id="ai-model-form" class="ai-form-block" novalidate>
+                  <div class="field-row">
+                    <label for="ai-model-input" class="field-label">OpenRouter Model Identifier</label>
+                    <input type="text" id="ai-model-input" class="input" autocomplete="off" placeholder="openai/gpt-4o-mini" />
+                  </div>
+                  <p id="ai-model-error" class="inline-error" hidden></p>
+                  <div class="section-actions">
+                    <button type="submit" id="save-ai-btn" class="btn btn-primary">Save AI Settings</button>
+                  </div>
+                </form>
+
+                <div class="ai-key-block">
+                  <div class="ai-status-row">
+                    <span class="field-label">API Key Status</span>
+                    <span id="ai-key-status-text" class="ai-status-text">Checking...</span>
+                  </div>
+
+                  <!-- Web Mode Notice -->
+                  <p id="ai-web-mode-note" class="panel-hint" hidden>
+                    In web mode, the OpenRouter API key is configured on the Express server through the <code>.env</code> file (<code>OPENROUTER_API_KEY</code>) and is never sent to the browser.
+                  </p>
+
+                  <!-- Android Mode Key Input -->
+                  <div id="ai-android-key-controls" hidden>
+                    <div class="field-row">
+                      <label for="android-api-key-input" class="field-label">OpenRouter API Key</label>
+                      <input type="password" id="android-api-key-input" class="input" autocomplete="off" placeholder="sk-or-v1-..." />
+                    </div>
+                    <p id="android-api-key-error" class="inline-error" hidden></p>
+                    <div class="section-actions">
+                      <button type="button" id="save-android-key-btn" class="btn btn-secondary">Save API Key</button>
+                      <button type="button" id="clear-android-key-btn" class="btn btn-ghost">Clear Key</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+          </div>
+        </section>
+
+        <!-- HOURLY SCREEN 1: HOURLY REGISTER -->
+        <section id="screen-hourly-daily" class="screen" aria-labelledby="hourly-daily-heading" hidden>
+          <div class="screen-head">
+            <div>
+              <h1 id="hourly-daily-heading" class="screen-title">Hourly Register</h1>
+              <p class="screen-subtitle" id="hourly-status-line">Today in Japan · Loading...</p>
+            </div>
+            <div class="date-controls">
+              <button type="button" id="hourly-prev-day-btn" class="btn btn-icon" aria-label="Previous day">‹</button>
+              <input type="date" id="hourly-entry-date-input" class="input date-input" aria-label="Hourly shift date" />
+              <button type="button" id="hourly-next-day-btn" class="btn btn-icon" aria-label="Next day">›</button>
+              <button type="button" id="hourly-today-btn" class="btn btn-secondary btn-compact">Today</button>
+            </div>
+          </div>
+
+          <div class="daily-layout">
+            <div class="daily-primary-col">
+              <section class="panel hourly-form-panel" aria-labelledby="hourly-form-title">
+                <div class="settings-section-head">
+                  <span class="settings-cat-tag">Shift Hours</span>
+                  <h2 id="hourly-form-title" class="panel-title">Work Time &amp; Break</h2>
+                  <p class="panel-hint" id="hourly-rate-hint">Calculated from your hourly wage and break duration.</p>
+                </div>
+
+                <div class="hourly-time-grid">
+                  <div class="field-row">
+                    <label for="hourly-start-input" class="field-label">Start Time</label>
+                    <input type="time" id="hourly-start-input" class="input time-input" value="09:00" />
+                  </div>
+                  <div class="field-row">
+                    <label for="hourly-end-input" class="field-label">End Time</label>
+                    <input type="time" id="hourly-end-input" class="input time-input" value="15:00" />
+                  </div>
+                </div>
+
+                <div class="field-block">
+                  <label class="checkbox-field" for="hourly-overnight-input">
+                    <input type="checkbox" id="hourly-overnight-input" />
+                    <span>Shift ends next day (+24h overnight)</span>
+                  </label>
+                </div>
+
+                <div class="field-block">
+                  <label for="hourly-break-input" class="field-label">Break Duration (minutes)</label>
+                  <div class="hourly-break-row">
+                    <input type="text" id="hourly-break-input" class="input tabular-num hourly-break-input" inputmode="numeric" autocomplete="off" value="0" />
+                    <div class="hourly-break-presets" role="group" aria-label="Quick break presets">
+                      <button type="button" class="category-tab-btn" data-break-preset="0">0m</button>
+                      <button type="button" class="category-tab-btn" data-break-preset="30">30m</button>
+                      <button type="button" class="category-tab-btn" data-break-preset="45">45m</button>
+                      <button type="button" class="category-tab-btn" data-break-preset="60">60m</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="field-row">
+                  <label for="hourly-note-input" class="field-label">Shift Note (optional)</label>
+                  <input type="text" id="hourly-note-input" class="input" maxlength="200" autocomplete="off" placeholder="e.g., Floor 5 cleaning, extra corridor duty" />
+                </div>
+
+                <p id="hourly-form-error" class="inline-error" hidden></p>
+
+                <div class="section-actions">
+                  <button type="button" id="hourly-delete-entry-btn" class="btn btn-ghost" hidden>Delete Shift</button>
+                </div>
+              </section>
+            </div>
+
+            <aside class="daily-summary-col" aria-label="Hourly shift totals">
+              <div class="panel summary-card">
+                <h2 class="panel-title">Shift Earnings</h2>
+                <dl class="summary-metrics">
+                  <div class="summary-metric-row">
+                    <dt>Worked time</dt>
+                    <dd id="hourly-total-duration" class="tabular-num">0h 00m</dd>
+                  </div>
+                  <div class="summary-metric-row">
+                    <dt>Regular hours</dt>
+                    <dd id="hourly-regular-summary" class="tabular-num">0h · ¥0</dd>
+                  </div>
+                  <div class="summary-metric-row" id="hourly-overtime-row">
+                    <dt>Overtime (&gt;8h)</dt>
+                    <dd id="hourly-overtime-summary" class="tabular-num">0h · ¥0</dd>
+                  </div>
+                  <div class="summary-metric-row summary-metric-emphasis">
+                    <dt>Total earnings</dt>
+                    <dd id="hourly-total-earnings" class="tabular-num">¥0</dd>
+                  </div>
+                </dl>
+                <button type="button" id="hourly-save-entry-btn" class="btn btn-primary btn-full">Save Shift</button>
+                <p class="summary-note">Overtime applies automatically when daily worked hours exceed 8 hours and overtime is enabled in Settings.</p>
+              </div>
+            </aside>
+          </div>
+        </section>
+
+        <!-- HOURLY SCREEN 2: HOURLY HISTORY -->
+        <section id="screen-hourly-history" class="screen" aria-labelledby="hourly-history-heading" hidden>
+          <div class="screen-head">
+            <div>
+              <h1 id="hourly-history-heading" class="screen-title">Hourly History</h1>
+              <p class="screen-subtitle" id="hourly-history-summary-line">All saved hourly shifts in descending order.</p>
+            </div>
+            <div class="history-head-actions">
+              <div class="history-action-group">
+                <span class="action-group-label">Template &amp; Import</span>
+                <div class="action-group-buttons">
+                  <button type="button" id="hourly-export-sample-xlsx-btn" class="btn btn-secondary">Export Sample Excel</button>
+                  <button type="button" id="hourly-import-data-btn" class="btn btn-primary">Import Excel / CSV</button>
+                  <input type="file" id="hourly-import-file-input" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" hidden />
+                </div>
+              </div>
+              <div class="history-action-group">
+                <span class="action-group-label">Export</span>
+                <div class="action-group-buttons">
+                  <button type="button" id="hourly-export-csv-btn" class="btn btn-secondary" disabled>Export Data to CSV</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <section id="hourly-import-panel" class="panel import-panel" aria-labelledby="hourly-import-file-title" hidden>
+            <div class="import-panel-head">
+              <div>
+                <h2 id="hourly-import-file-title" class="panel-title">Hourly Import Preview</h2>
+                <p id="hourly-import-summary-text" class="panel-hint"></p>
+              </div>
+              <button type="button" id="hourly-cancel-import-btn" class="btn btn-ghost btn-compact">Cancel</button>
+            </div>
+
+            <div id="hourly-import-mode-row" class="import-mode-row" role="group" aria-label="Duplicate date handling">
+              <span class="field-label">If a date already exists:</span>
+              <div class="import-mode-buttons">
+                <button type="button" id="hourly-import-mode-overwrite" class="btn btn-secondary btn-compact is-selected" aria-pressed="true">Overwrite existing</button>
+                <button type="button" id="hourly-import-mode-skip" class="btn btn-secondary btn-compact" aria-pressed="false">Skip existing</button>
+              </div>
+            </div>
+
+            <ul id="hourly-import-errors-list" class="import-errors-list" hidden></ul>
+
+            <div id="hourly-import-preview-wrap" class="table-scroll import-preview-wrap" hidden>
+              <table class="breakdown-table import-preview-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Date</th>
+                    <th scope="col">Shift</th>
+                    <th scope="col" class="num-col">Worked</th>
+                    <th scope="col" class="num-col">Est. Pay</th>
+                    <th scope="col">Status</th>
+                  </tr>
+                </thead>
+                <tbody id="hourly-import-preview-body"></tbody>
+              </table>
+            </div>
+
+            <div class="import-panel-actions">
+              <button type="button" id="hourly-confirm-import-btn" class="btn btn-primary" disabled>Import Shifts</button>
+            </div>
+          </section>
+
+          <div id="hourly-history-empty" class="panel empty-state" hidden>
+            <p class="empty-title">No hourly shifts recorded yet.</p>
+            <p class="empty-desc">Save your first work shift in Hourly Register, or download the sample Hourly Excel template above.</p>
+            <button type="button" id="hourly-history-go-daily-btn" class="btn btn-primary">Go to Hourly Register</button>
+          </div>
+
+          <div id="hourly-history-list" class="panel history-list" hidden></div>
+        </section>
+
+        <!-- HOURLY SCREEN 3: HOURLY PAYSLIP -->
+        <section id="screen-hourly-monthly" class="screen" aria-labelledby="hourly-monthly-heading" hidden>
+          <div class="screen-head">
+            <div>
+              <h1 id="hourly-monthly-heading" class="screen-title">Hourly Payslip</h1>
+              <p class="screen-subtitle" id="hourly-monthly-subtitle">Monthly hourly earnings calculated from saved shifts and current wage settings.</p>
+            </div>
+            <div class="month-controls">
+              <button type="button" id="hourly-prev-month-btn" class="btn btn-icon" aria-label="Previous month">‹</button>
+              <input type="month" id="hourly-monthly-picker" class="input month-input" aria-label="Select month" />
+              <div class="month-fallback-selects" aria-label="Month and year selectors">
+                <select id="hourly-monthly-year-select" class="input select-compact" aria-label="Year"></select>
+                <select id="hourly-monthly-month-select" class="input select-compact" aria-label="Month"></select>
+              </div>
+              <button type="button" id="hourly-next-month-btn" class="btn btn-icon" aria-label="Next month">›</button>
+              <button type="button" id="hourly-current-month-btn" class="btn btn-secondary btn-compact">This Month</button>
+            </div>
+          </div>
+
+          <div class="monthly-kpi-strip">
+            <div class="panel kpi-box">
+              <span class="kpi-label">Selected Month</span>
+              <strong id="hourly-monthly-display-label" class="kpi-value">November 2026</strong>
+            </div>
+            <div class="panel kpi-box">
+              <span class="kpi-label">Days Worked</span>
+              <strong id="hourly-monthly-days-worked" class="kpi-value tabular-num">0</strong>
+            </div>
+            <div class="panel kpi-box">
+              <span class="kpi-label">Total Worked Hours</span>
+              <strong id="hourly-monthly-total-hours" class="kpi-value tabular-num">0h 00m</strong>
+            </div>
+            <div class="panel kpi-box kpi-highlight">
+              <span class="kpi-label">Total Hourly Earnings</span>
+              <strong id="hourly-monthly-total-earnings" class="kpi-value tabular-num">¥0</strong>
+            </div>
+          </div>
+
+          <section class="panel chart-panel" aria-labelledby="hourly-chart-heading">
+            <div class="chart-panel-head">
+              <div>
+                <h2 id="hourly-chart-heading" class="panel-title">Hours Worked by Date</h2>
+                <p id="hourly-chart-subtitle" class="panel-hint">Daily work hours across the selected month.</p>
+              </div>
+              <div id="hourly-chart-readout" class="chart-readout tabular-num">Tap or hover a bar for daily details</div>
+            </div>
+            <div id="hourly-chart-container" class="chart-container"></div>
+          </section>
+
+          <section class="panel table-panel" aria-label="Monthly hourly shift breakdown">
+            <div class="table-scroll">
+              <table class="breakdown-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Date</th>
+                    <th scope="col">Shift</th>
+                    <th scope="col" class="num-col">Break</th>
+                    <th scope="col" class="num-col">Worked</th>
+                    <th scope="col" class="num-col">Overtime</th>
+                    <th scope="col" class="num-col">Earnings</th>
+                  </tr>
+                </thead>
+                <tbody id="hourly-monthly-breakdown-body"></tbody>
+                <tfoot>
+                  <tr>
+                    <th scope="row" colspan="3">Total</th>
+                    <td id="hourly-monthly-foot-hours" class="num-col tabular-num">0h 00m</td>
+                    <td id="hourly-monthly-foot-overtime" class="num-col tabular-num">0h 00m</td>
+                    <td id="hourly-monthly-foot-earnings" class="num-col tabular-num">¥0</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          </section>
+        </section>
+      </main>
+
+      <!-- Sticky Bottom Total Bar (Daily Entry) -->
+      <div id="sticky-total-bar" class="sticky-total-bar" role="region" aria-label="Live entry total">
+        <div class="sticky-total-inner">
+          <span id="sticky-total-text" class="sticky-total-text tabular-num">Total rooms: 0 · ¥0</span>
+          <button type="button" id="sticky-save-btn" class="btn btn-primary btn-compact">Save</button>
+        </div>
+      </div>
+
+      <!-- Mobile Bottom Four-Tab Navigation -->
+      <nav class="mobile-bottom-nav" aria-label="Bottom navigation">
+        <button type="button" class="mobile-nav-btn is-active" data-tab="daily">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+            <rect x="4" y="3" width="16" height="18" rx="2" />
+            <path d="M8 8h8M8 12h8M8 16h5" />
+          </svg>
+          <span>Register</span>
+        </button>
+        <button type="button" class="mobile-nav-btn" data-tab="history">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 7v5l3 2" />
+          </svg>
+          <span>History</span>
+        </button>
+        <button type="button" class="mobile-nav-btn" data-tab="monthly">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="17" rx="2" />
+            <path d="M3 9h18M8 2v4M16 2v4M8 14h2v3H8zM13 12h3v5h-3z" />
+          </svg>
+          <span>Payslip</span>
+        </button>
+        <button type="button" class="mobile-nav-btn" data-tab="settings">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+          </svg>
+          <span>Settings</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- In-App Confirmation Modal -->
+    <div id="app-modal-backdrop" class="modal-backdrop" hidden>
+      <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <h2 id="modal-title" class="modal-title">Confirm Action</h2>
+        <p id="modal-body" class="modal-body"></p>
+        <div class="modal-actions">
+          <button type="button" id="modal-cancel-btn" class="btn btn-secondary">Cancel</button>
+          <button type="button" id="modal-confirm-btn" class="btn btn-danger">Confirm</button>
+        </div>
+      </div>
+    </div>
+
+    <script src="./vendor/d3.min.js"></script>
+    <script src="./vendor/write-excel-file.min.js"></script>
+    <script src="./vendor/read-excel-file.min.js"></script>
+    <script src="./vendor/firebase-app-compat.js"></script>
+    <script src="./vendor/firebase-auth-compat.js"></script>
+    <script src="./vendor/firebase-config.js"></script>
+    <script src="./js/calculations.js"></script>
+    <script src="./js/hourly.js"></script>
+    <script src="./js/shifts.js"></script>
+    <script src="./js/spreadsheet.js"></script>
+    <script src="./js/storage.js"></script>
+    <script src="./js/cloudBackup.js"></script>
+    <script src="./js/photo.js"></script>
+    <script src="./js/app.js"></script>
+  </body>
+</html>
